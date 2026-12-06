@@ -1,0 +1,79 @@
+INFO:     Started server process [8953]
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://0.0.0.0:8000 (Press CTRL+C to quit)
+INFO:     127.0.0.1:44496 - "GET /docs HTTP/1.1" 200 OK
+INFO:     127.0.0.1:44502 - "GET /docs HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60818 - "OPTIONS /api/auth/register HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60818 - "POST /api/auth/register HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60818 - "OPTIONS /api/records HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60818 - "GET /api/records HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60828 - "OPTIONS /api/ai/preview HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60828 - "POST /api/ai/preview HTTP/1.1" 503 Service Unavailable
+INFO:     127.0.0.1:53154 - "POST /api/ai/preview HTTP/1.1" 503 Service Unavailable
+INFO:     127.0.0.1:53372 - "POST /api/ai/preview HTTP/1.1" 503 Service Unavailable
+INFO:     127.0.0.1:53372 - "POST /api/ai/preview HTTP/1.1" 503 Service Unavailable
+INFO:     127.0.0.1:53372 - "POST /api/ai/preview HTTP/1.1" 503 Service Unavailable
+INFO:     127.0.0.1:53372 - "POST /api/ai/preview HTTP/1.1" 503 Service Unavailable
+INFO:     127.0.0.1:53372 - "POST /api/ai/preview HTTP/1.1" 503 Service Unavailable
+INFO:     127.0.0.1:53372 - "POST /api/ai/preview HTTP/1.1" 503 Service Unavailable
+INFO:     127.0.0.1:56920 - "GET /api/records HTTP/1.1" 200 OK
+INFO:     127.0.0.1:36858 - "OPTIONS /api/auth/login HTTP/1.1" 200 OK
+INFO:     127.0.0.1:36858 - "POST /api/auth/login HTTP/1.1" 200 OK
+INFO:     127.0.0.1:36858 - "GET /api/records HTTP/1.1" 200 OK
+INFO:     127.0.0.1:36862 - "GET /api/records HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55146 - "OPTIONS /api/records HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55146 - "POST /api/records HTTP/1.1" 201 Created
+INFO:     127.0.0.1:55146 - "GET /api/records HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55146 - "GET /api/records HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55146 - "GET /api/records HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55146 - "GET /api/records HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55158 - "POST /api/auth/login HTTP/1.1" 401 Unauthorized
+INFO:     127.0.0.1:55656 - "POST /api/auth/login HTTP/1.1" 401 Unauthorized
+INFO:     127.0.0.1:55656 - "POST /api/auth/login HTTP/1.1" 401 Unauthorized
+INFO:     127.0.0.1:48680 - "POST /api/auth/login HTTP/1.1" 200 OK
+INFO:     127.0.0.1:48680 - "GET /api/records HTTP/1.1" 200 OK
+INFO:     127.0.0.1:47906 - "POST /api/auth/login HTTP/1.1" 401 Unauthorized
+INFO:     127.0.0.1:47906 - "POST /api/auth/login HTTP/1.1" 401 Unauthorized
+INFO:     127.0.0.1:47906 - "POST /api/auth/login HTTP/1.1" 401 Unauthorized
+INFO:     127.0.0.1:47906 - "POST /api/auth/login HTTP/1.1" 401 Unauthorized
+INFO:     127.0.0.1:47906 - "POST /api/auth/login HTTP/1.1" 401 Unauthorized
+INFO:     127.0.0.1:47906 - "POST /api/auth/login HTTP/1.1" 401 Unauthorized
+INFO:     127.0.0.1:47906 - "POST /api/auth/login HTTP/1.1" 401 Unauthorized
+INFO:     127.0.0.1:47906 - "POST /api/auth/login HTTP/1.1" 401 Unauthorized
+INFO:     127.0.0.1:47906 - "POST /api/auth/login HTTP/1.1" 401 Unauthorized
+INFO:     127.0.0.1:47906 - "POST /api/auth/login HTTP/1.1" 401 Unauthorized
+INFO:     127.0.0.1:47906 - "POST /api/auth/login HTTP/1.1" 401 Unauthorized
+INFO:     127.0.0.1:47906 - "POST /api/auth/login HTTP/1.1" 200 OK
+INFO:     127.0.0.1:47906 - "GET /api/records HTTP/1.1" 200 OK
+INFO:     127.0.0.1:32844 - "GET /api/records HTTP/1.1" 200 OK
+INFO:     127.0.0.1:32844 - "GET /api/records HTTP/1.1" 200 OK
+INFO:     127.0.0.1:32848 - "GET /api/records HTTP/1.1" 200 OK
+INFO:     127.0.0.1:42970 - "POST /api/ai/preview HTTP/1.1" 503 Service Unavailable
+INFO:     127.0.0.1:42970 - "POST /api/ai/preview HTTP/1.1" 503 Service Unavailable
+INFO:     127.0.0.1:55412 - "OPTIONS /api/records HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55420 - "OPTIONS /api/records HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55420 - "GET /api/records HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55420 - "GET /api/records HTTP/1.1" 200 OK
+INFO:     127.0.0.1:48662 - "GET /api/records HTTP/1.1" 200 OK
+INFO:     127.0.0.1:48662 - "GET /api/records HTTP/1.1" 200 OK
+INFO:     127.0.0.1:47760 - "OPTIONS /api/records/1 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:47760 - "DELETE /api/records/1 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:47760 - "GET /api/records HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51226 - "OPTIONS /api/ai/preview HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51226 - "POST /api/ai/preview HTTP/1.1" 503 Service Unavailable
+INFO:     127.0.0.1:51230 - "POST /api/ai/preview HTTP/1.1" 503 Service Unavailable
+INFO:     127.0.0.1:51230 - "POST /api/ai/preview HTTP/1.1" 503 Service Unavailable
+INFO:     127.0.0.1:47140 - "OPTIONS /api/ai/preview HTTP/1.1" 200 OK
+INFO:     127.0.0.1:47140 - "POST /api/ai/preview HTTP/1.1" 422 Unprocessable Entity
+INFO:     127.0.0.1:47140 - "POST /api/ai/preview HTTP/1.1" 422 Unprocessable Entity
+INFO:     127.0.0.1:47146 - "POST /api/ai/preview HTTP/1.1" 422 Unprocessable Entity
+INFO:     127.0.0.1:36406 - "POST /api/ai/preview HTTP/1.1" 422 Unprocessable Entity
+INFO:     127.0.0.1:49366 - "OPTIONS /api/records HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49366 - "POST /api/records HTTP/1.1" 201 Created
+INFO:     127.0.0.1:49366 - "GET /api/records HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49366 - "POST /api/ai/preview HTTP/1.1" 422 Unprocessable Entity
+INFO:     127.0.0.1:49370 - "POST /api/ai/preview HTTP/1.1" 422 Unprocessable Entity
+INFO:     127.0.0.1:43372 - "POST /api/ai/preview HTTP/1.1" 422 Unprocessable Entity
+INFO:     127.0.0.1:35534 - "POST /api/ai/preview HTTP/1.1" 422 Unprocessable Entity
+INFO:     127.0.0.1:37106 - "POST /api/ai/preview HTTP/1.1" 422 Unprocessable Entity
