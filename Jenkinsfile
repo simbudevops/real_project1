@@ -1,5 +1,5 @@
-
 pipeline {
+
     agent any
 
     options {
@@ -8,71 +8,70 @@ pipeline {
     }
 
     environment {
-        AWS_REGION       = 'ap-south-1'
-        EKS_CLUSTER      = 'raegan-eks'
-        DOCKERHUB_USER   = 'simbudevops'
-        FRONTEND_IMAGE   = 'raegan-frontend'
-        BACKEND_IMAGE    = 'raegan-backend'
 
-        APP_NAMESPACE    = 'raegan'
-        ARGO_NAMESPACE   = 'argocd'
+        DOCKERHUB_USER = 'YOUR_DOCKERHUB_USERNAME'
 
-        IMAGE_TAG        = "${BUILD_NUMBER}"
-        CHART_DIR        = 'helm/raegan'
-        GITOPS_FILE      = 'gitops/raegan-application.yaml'
+        GIT_BRANCH = 'main'
     }
 
     stages {
 
-        stage('Checkout Source') {
+        stage('Checkout') {
             steps {
                 checkout scm
-                sh 'git status'
             }
         }
 
-        stage('Validate Tools') {
+        stage('Check tools') {
             steps {
-                sh '''
-                    docker --version
-                    terraform --version
-                    kubectl version --client
-                    helm version
-                    aws --version
-                '''
+                sh 'docker --version && python3 --version && git --version'
             }
         }
 
-        stage('Build Docker Images') {
+        stage('Set image tag') {
+            steps {
+                script {
+                    env.IMAGE_TAG = sh(
+                        script: 'git rev-parse --short=12 HEAD',
+                        returnStdout: true
+                    ).trim()
+                }
+            }
+        }
+
+        stage('Build images') {
             steps {
                 sh '''
                     docker build \
                       -f Dockerfile.backend \
-                      -t ${DOCKERHUB_USER}/${BACKEND_IMAGE}:${IMAGE_TAG} .
+                      -t ${DOCKERHUB_USER}/raegan-backend:${IMAGE_TAG} .
 
                     docker build \
                       -f Dockerfile.frontend \
                       --build-arg VITE_API_URL=/api \
-                      -t ${DOCKERHUB_USER}/${FRONTEND_IMAGE}:${IMAGE_TAG} .
+                      -t ${DOCKERHUB_USER}/raegan-frontend:${IMAGE_TAG} .
                 '''
             }
         }
 
-        stage('Push Images to Docker Hub') {
+        stage('Push images') {
             steps {
+
                 withCredentials([
                     usernamePassword(
                         credentialsId: 'dockerhub-creds',
-                        usernameVariable: 'DOCKER_USER',
-                        passwordVariable: 'DOCKER_PASS'
+                        usernameVariable: 'DH_USER',
+                        passwordVariable: 'DH_TOKEN'
                     )
                 ]) {
-                    sh '''
-                        echo "$DOCKER_PASS" | docker login \
-                          -u "$DOCKER_USER" --password-stdin
 
-                        docker push ${DOCKER_USER}/${BACKEND_IMAGE}:${IMAGE_TAG}
-                        docker push ${DOCKER_USER}/${FRONTEND_IMAGE}:${IMAGE_TAG}
+                    sh '''
+                        echo "$DH_TOKEN" |
+                        docker login -u "$DH_USER" --password-stdin
+
+                        docker push ${DOCKERHUB_USER}/raegan-backend:${IMAGE_TAG}
+
+                        docker push ${DOCKERHUB_USER}/raegan-frontend:${IMAGE_TAG}
 
                         docker logout
                     '''
@@ -80,140 +79,64 @@ pipeline {
             }
         }
 
-        stage('Create EKS Cluster - Terraform') {
+        stage('Update GitOps') {
             steps {
-                dir('terraform') {
-                    sh '''
-                        terraform init
-                        terraform validate
-                        terraform plan -out=tfplan
-                        terraform apply -auto-approve tfplan
-                    '''
-                }
-            }
-        }
 
-        stage('Configure Kubernetes') {
-            steps {
-                sh '''
-                    aws eks update-kubeconfig \
-                      --region ${AWS_REGION} \
-                      --name ${EKS_CLUSTER}
-
-                    kubectl get nodes
-                '''
-            }
-        }
-
-        stage('Install Argo CD') {
-            steps {
-                sh '''
-                    kubectl create namespace ${ARGO_NAMESPACE} \
-                      --dry-run=client -o yaml | kubectl apply -f -
-
-                    kubectl apply -n ${ARGO_NAMESPACE} \
-                      -f https://raw.githubusercontent.com/argoproj/argo-cd/stable/manifests/install.yaml
-
-                    kubectl rollout status deployment/argocd-server \
-                      -n ${ARGO_NAMESPACE} --timeout=300s
-                '''
-            }
-        }
-
-        stage('Update Helm Image Tags') {
-            steps {
                 sh '''
                     python3 - <<'PY'
 import os
 import re
 
 path = "helm/raegan/values.yaml"
-tag = os.environ["IMAGE_TAG"]
-user = os.environ["DOCKERHUB_USER"]
 
-with open(path) as f:
-    content = f.read()
+content = open(path).read()
 
 content = content.replace(
     "YOUR_DOCKERHUB_USERNAME",
-    user
+    os.environ["DOCKERHUB_USER"]
 )
 
-# Update frontend and backend tags independently.
+tag = os.environ["IMAGE_TAG"]
+
 content = re.sub(
-    r'(frontend:\\s*\\n\\s*repository:.*?\\n\\s*tag:)\\s*["\\']?[^\\s"\\']+["\\']?',
+    r'(frontend:\\s*\\n\\s*repository:.*?\\n\\s*tag:)\\s*["\\']?[^"\\']+["\\']?',
     rf'\\1 "{tag}"',
     content,
     count=1
 )
 
 content = re.sub(
-    r'(backend:\\s*\\n\\s*repository:.*?\\n\\s*tag:)\\s*["\\']?[^\\s"\\']+["\\']?',
+    r'(backend:\\s*\\n\\s*repository:.*?\\n\\s*tag:)\\s*["\\']?[^"\\']+["\\']?',
     rf'\\1 "{tag}"',
     content,
     count=1
 )
 
-with open(path, "w") as f:
-    f.write(content)
+open(path, "w").write(content)
 PY
 
-                    helm lint ${CHART_DIR}
-                    helm template raegan ${CHART_DIR} \
-                      --namespace ${APP_NAMESPACE}
-                '''
-            }
-        }
-
-        stage('Configure GitOps Application') {
-            steps {
-                sh '''
-                    kubectl apply -f ${GITOPS_FILE}
-
-                    kubectl get applications \
-                      -n ${ARGO_NAMESPACE}
-                '''
-            }
-        }
-
-        stage('Commit GitOps Changes') {
-            steps {
-                sh '''
                     git config user.name "Jenkins"
+
                     git config user.email "jenkins@example.com"
 
-                    git add ${CHART_DIR}/values.yaml
+                    git add helm/raegan/values.yaml
 
-                    git commit -m "Deploy Raegan application ${IMAGE_TAG}" || true
+                    git commit -m "chore(gitops): deploy ${IMAGE_TAG}" || true
 
-                    git push origin HEAD:main
-                '''
-            }
-        }
-
-        stage('Verify Deployment') {
-            steps {
-                sh '''
-                    echo "Waiting for GitOps deployment..."
-
-                    kubectl get applications -n ${ARGO_NAMESPACE}
-
-                    kubectl get pods -n ${APP_NAMESPACE} || true
-
-                    kubectl get services -n ${APP_NAMESPACE} || true
+                    git push origin HEAD:${GIT_BRANCH}
                 '''
             }
         }
     }
 
     post {
+
         success {
-            echo 'Raegan Magical World pipeline completed successfully.'
-            echo 'Check the Kubernetes LoadBalancer service for the external IP.'
+            echo 'Images pushed; Argo CD will reconcile GitOps changes.'
         }
 
         failure {
-            echo 'Pipeline failed. Check Jenkins stage logs.'
+            echo 'Pipeline failed. Review stage logs.'
         }
 
         always {
