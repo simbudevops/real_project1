@@ -1,0 +1,51 @@
+replicaCount:
+  frontend: 2
+  backend: 2
+
+image:
+  frontend:
+    repository: simbudevops/raegan-frontend
+    tag: "latest"
+    pullPolicy: IfNotPresent
+
+  backend:
+    repository: simbudevops/raegan-backend
+    tag: "latest"
+    pullPolicy: IfNotPresent
+
+imagePullSecrets: []
+
+service:
+  frontend:
+    type: LoadBalancer
+    port: 80
+
+  backend:
+    type: ClusterIP
+    port: 8000
+
+containerPort:
+  frontend: 80
+  backend: 8000
+
+resources:
+  frontend:
+    requests:
+      cpu: 100m
+      memory: 128Mi
+    limits:
+      cpu: 500m
+      memory: 512Mi
+
+  backend:
+    requests:
+      cpu: 200m
+      memory: 256Mi
+    limits:
+      cpu: "1"
+      memory: 1Gi
+
+env:
+  backend:
+    OLLAMA_BASE_URL: ""
+    OLLAMA_MODEL: ""
