@@ -8,9 +8,9 @@ pipeline {
     }
 
     environment {
-        DOCKERHUB_USER = 'simbudevops'
-        IMAGE_NAME     = 'raegan'
-        GIT_BRANCH     = 'master'
+        DOCKER_USER = 'simbudevops'
+        IMAGE_NAME  = 'raegan'
+        GIT_BRANCH  = 'master'
     }
 
     stages {
@@ -51,7 +51,7 @@ pipeline {
                     passwordVariable: 'DOCKER_PASS'
                 )]) {
                     sh '''
-                        echo "$DH_TOKEN" | docker login -u "$DOCKER_USER" --password-stdin
+                        echo "$DOCKER_PASS" | docker login -u "$DOCKER_USER" --password-stdin
                         docker push ${DOCKER_USER}/${IMAGE_NAME}:${IMAGE_TAG}
                         docker push ${DOCKER_USER}/${IMAGE_NAME}:latest
                         docker logout
