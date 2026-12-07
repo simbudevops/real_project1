@@ -1,51 +1,28 @@
-replicaCount:
-  frontend: 2
-  backend: 2
+# SQLite lives inside the pod, so keep this at 1 (more replicas = separate databases)
+replicaCount: 1
 
 image:
-  frontend:
-    repository: simbudevops/raegan-frontend
-    tag: "a01df6534c09"
-    pullPolicy: IfNotPresent
-
-  backend:
-    repository: simbudevops/raegan-backend
-    tag: "a01df6534c09"
-    pullPolicy: IfNotPresent
+  repository: simbudevops/raegan
+  tag: "a01df6534c09"
+  pullPolicy: IfNotPresent
 
 imagePullSecrets: []
 
 service:
-  frontend:
-    type: LoadBalancer
-    port: 80
+  type: LoadBalancer
+  port: 80
 
-  backend:
-    type: ClusterIP
-    port: 8000
-
-containerPort:
-  frontend: 80
-  backend: 8000
+containerPort: 8000
 
 resources:
-  frontend:
-    requests:
-      cpu: 100m
-      memory: 128Mi
-    limits:
-      cpu: 500m
-      memory: 512Mi
+  requests:
+    cpu: 200m
+    memory: 256Mi
+  limits:
+    cpu: "1"
+    memory: 1Gi
 
-  backend:
-    requests:
-      cpu: 200m
-      memory: 256Mi
-    limits:
-      cpu: "1"
-      memory: 1Gi
-
-env:
-  backend:
-    OLLAMA_BASE_URL: ""
-    OLLAMA_MODEL: ""
+# Extra environment variables for the app, e.g.:
+# env:
+#   OLLAMA_MODEL: "qwen2.5-coder:7b"
+env: {}
