@@ -8,19 +8,12 @@ pipeline {
     }
 
     environment {
-
         DOCKERHUB_USER = 'simbudevops'
-
-        GIT_BRANCH = 'master'
+        IMAGE_NAME     = 'raegan'
+        GIT_BRANCH     = 'master'
     }
 
     stages {
-
-        stage('Checkout') {
-            steps {
-                checkout scm
-            }
-        }
 
         stage('Check tools') {
             steps {
@@ -39,40 +32,28 @@ pipeline {
             }
         }
 
-        stage('Build images') {
+        stage('Build image') {
             steps {
                 sh '''
                     docker build \
-                      -f Dockerfile.backend \
-                      -t ${DOCKERHUB_USER}/raegan-backend:${IMAGE_TAG} .
-
-                    docker build \
-                      -f Dockerfile.frontend \
-                      --build-arg VITE_API_URL=/api \
-                      -t ${DOCKERHUB_USER}/raegan-frontend:${IMAGE_TAG} .
+                      -f Dockerfile \
+                      -t ${DOCKER_USER}/${IMAGE_NAME}:${IMAGE_TAG} \
+                      -t ${DOCKER_USER}/${IMAGE_NAME}:latest .
                 '''
             }
         }
 
-        stage('Push images') {
+        stage('Push image') {
             steps {
-
-                withCredentials([
-                    usernamePassword(
-                        credentialsId: 'dockerhub-creds',
-                        usernameVariable: 'DH_USER',
-                        passwordVariable: 'DH_TOKEN'
-                    )
-                ]) {
-
+                withCredentials([usernamePassword(
+                    credentialsId: 'dockerhub-creds',
+                    usernameVariable: 'DOCKER_USER',
+                    passwordVariable: 'DOCKER_PASS'
+                )]) {
                     sh '''
-                        echo "$DH_TOKEN" |
-                        docker login -u "$DH_USER" --password-stdin
-
-                        docker push ${DOCKERHUB_USER}/raegan-backend:${IMAGE_TAG}
-
-                        docker push ${DOCKERHUB_USER}/raegan-frontend:${IMAGE_TAG}
-
+                        echo "$DH_TOKEN" | docker login -u "$DOCKER_USER" --password-stdin
+                        docker push ${DOCKER_USER}/${IMAGE_NAME}:${IMAGE_TAG}
+                        docker push ${DOCKER_USER}/${IMAGE_NAME}:latest
                         docker logout
                     '''
                 }
@@ -81,64 +62,48 @@ pipeline {
 
         stage('Update GitOps') {
             steps {
-
-                sh '''
-                    python3 - <<'PY'
+                withCredentials([usernamePassword(
+                    credentialsId: 'github-creds',
+                    usernameVariable: 'GH_USER',
+                    passwordVariable: 'GH_TOKEN'
+                )]) {
+                    sh '''
+                        python3 - <<'PY'
 import os
-import re
 
 path = "helm/raegan/values.yaml"
+tag  = os.environ["IMAGE_TAG"]
+user = os.environ["DOCKER_USER"]
 
-content = open(path).read()
+out = []
+for line in open(path).read().splitlines():
+    line = line.replace("DOCKER_USER", user)
+    if line.strip().startswith("tag:"):
+        indent = line[:len(line) - len(line.lstrip())]
+        line = indent + 'tag: "' + tag + '"'
+    out.append(line)
 
-content = content.replace(
-    "YOUR_DOCKERHUB_USERNAME",
-    os.environ["DOCKERHUB_USER"]
-)
-
-tag = os.environ["IMAGE_TAG"]
-
-content = re.sub(
-    r'(frontend:\\s*\\n\\s*repository:.*?\\n\\s*tag:)\\s*["\\']?[^"\\']+["\\']?',
-    rf'\\1 "{tag}"',
-    content,
-    count=1
-)
-
-content = re.sub(
-    r'(backend:\\s*\\n\\s*repository:.*?\\n\\s*tag:)\\s*["\\']?[^"\\']+["\\']?',
-    rf'\\1 "{tag}"',
-    content,
-    count=1
-)
-
-open(path, "w").write(content)
+open(path, "w").write("\\n".join(out) + "\\n")
 PY
 
-                    git config user.name "Jenkins"
-
-                    git config user.email "jenkins@example.com"
-
-                    git add helm/raegan/values.yaml
-
-                    git commit -m "chore(gitops): deploy ${IMAGE_TAG}" || true
-
-                    git push origin HEAD:${GIT_BRANCH}
-                '''
+                        git config user.name "Jenkins"
+                        git config user.email "jenkins@example.com"
+                        git add helm/raegan/values.yaml
+                        git commit -m "chore(gitops): deploy ${IMAGE_TAG} [skip ci]" || true
+                        git push https://${GH_USER}:${GH_TOKEN}@github.com/simbudevops/real_project1.git HEAD:${GIT_BRANCH}
+                    '''
+                }
             }
         }
     }
 
     post {
-
         success {
-            echo 'Images pushed; Argo CD will reconcile GitOps changes.'
+            echo "Pushed ${DOCKER_USER}/${IMAGE_NAME}:${IMAGE_TAG}. Argo CD will reconcile."
         }
-
         failure {
             echo 'Pipeline failed. Review stage logs.'
         }
-
         always {
             sh 'docker image prune -f || true'
         }
