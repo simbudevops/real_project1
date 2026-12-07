@@ -15,7 +15,7 @@ variable "github_repo_url" {
 
 variable "git_revision" {
   type    = string
-  default = "main"
+  default = "master"
 }
 
 variable "git_path" {
