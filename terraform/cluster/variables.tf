@@ -10,7 +10,7 @@ variable "cluster_name" {
 
 variable "kubernetes_version" {
   type    = string
-  default = "1.31"
+  default = "1.35"
 }
 
 variable "vpc_cidr" {
@@ -20,7 +20,7 @@ variable "vpc_cidr" {
 
 variable "node_instance_types" {
   type    = list(string)
-  default = ["t3.medium"]
+  default = ["c7i-flex.large"]
 }
 
 variable "desired_size" {
