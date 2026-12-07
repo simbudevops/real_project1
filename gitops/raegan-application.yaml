@@ -12,7 +12,7 @@ spec:
   source:
     repoURL: https://github.com/simbudevops/real_project1.git
 
-    targetRevision: main
+    targetRevision: master
 
     path: helm/raegan
 
