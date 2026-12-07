@@ -204,7 +204,7 @@ PY
 
                         kubectl -n argocd get applications
                         kubectl -n argocd wait --for=jsonpath='{.status.sync.status}'=Synced \
-                          application/raegan-magical-world --timeout=300s || true
+                          application/raegan-magical-world --timeout=70s || true
                         kubectl -n raegan get pods || true
                     '''
                 }
