@@ -9,9 +9,9 @@ pipeline {
 
     environment {
 
-        DOCKERHUB_USER = 'YOUR_DOCKERHUB_USERNAME'
+        DOCKERHUB_USER = 'simbudevops'
 
-        GIT_BRANCH = 'main'
+        GIT_BRANCH = 'master'
     }
 
     stages {
