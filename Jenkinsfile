@@ -197,8 +197,8 @@ PY
                         export AWS_DEFAULT_REGION=${AWS_REGION}
                         aws eks update-kubeconfig --region ${AWS_REGION} --name ${CLUSTER_NAME}
 
-                        kubectl -n argocd rollout status deployment/argocd-server --timeout=300s
-                        kubectl -n argocd rollout status deployment/argocd-repo-server --timeout=300s
+                        kubectl -n argocd rollout status deployment/argocd-server --timeout=70s
+                        kubectl -n argocd rollout status deployment/argocd-repo-server --timeout=70s
 
                         echo "Argo CD URL (LB can take 2-3 min to resolve): http://$(kubectl -n argocd get svc argocd-server -o jsonpath='{.status.loadBalancer.ingress[0].hostname}')"
 
