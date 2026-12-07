@@ -20,7 +20,7 @@ pipeline {
         )
         string(
             name: 'CLUSTER_NAME',
-            defaultValue: 'raegan-cluster',
+            defaultValue: 'raegan-eks',
             description: 'Cluster name used for kubeconfig (must match terraform/cluster)'
         )
     }
