@@ -5,12 +5,12 @@ replicaCount:
 image:
   frontend:
     repository: simbudevops/raegan-frontend
-    tag: "81a1f6509d71"
+    tag: "4e4f2e56128c"
     pullPolicy: IfNotPresent
 
   backend:
     repository: simbudevops/raegan-backend
-    tag: "81a1f6509d71"
+    tag: "4e4f2e56128c"
     pullPolicy: IfNotPresent
 
 imagePullSecrets: []
