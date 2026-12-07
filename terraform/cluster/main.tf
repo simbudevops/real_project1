@@ -53,6 +53,13 @@ module "eks" {
 
   enable_cluster_creator_admin_permissions = true
 
+  cluster_addons = {
+    vpc-cni = {
+      before_compute = true
+    }
+    kube-proxy = {}
+    coredns    = {}
+  }
   eks_managed_node_groups = {
     general = {
       name = "${var.cluster_name}-workers"
