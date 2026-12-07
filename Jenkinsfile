@@ -11,7 +11,7 @@ pipeline {
         booleanParam(
             name: 'RUN_TERRAFORM',
             defaultValue: false,
-            description: 'Create/update the AWS cluster and platform with Terraform, then register the Argo CD app'
+            description: 'Create/update the AWS cluster and platform with Terraform (installs Argo CD via Helm and registers the app)'
         )
         string(
             name: 'AWS_REGION',
@@ -160,6 +160,7 @@ PY
             }
         }
 
+        // Installs Argo CD (Helm) and registers the raegan-magical-world Application (Helm)
         stage('Terraform - platform') {
             when { expression { params.RUN_TERRAFORM } }
             steps {
@@ -172,7 +173,7 @@ PY
                     dir('terraform/platform') {
                         sh '''
                             export AWS_DEFAULT_REGION=${AWS_REGION}
-                            [ -f terraform.tfvars ] || cp terraform.tfvars.example terraform.tfvars
+                            [ -f terraform.tfvars ] || { echo "terraform.tfvars missing"; exit 1; }
                             terraform init -input=false
                             terraform validate
                             terraform apply -input=false -auto-approve
@@ -182,7 +183,8 @@ PY
             }
         }
 
-        stage('Install Argo CD (if missing)') {
+        // Status only. Terraform already installed Argo CD and registered the app.
+        stage('Argo CD status') {
             when { expression { params.RUN_TERRAFORM } }
             steps {
                 withCredentials([[
@@ -192,35 +194,18 @@ PY
                     secretKeyVariable: 'AWS_SECRET_ACCESS_KEY'
                 ]]) {
                     sh '''
-                        if kubectl get crd applications.argoproj.io >/dev/null 2>&1; then
-                            echo "Argo CD already installed, skipping install"
-                        else
-                            kubectl create namespace argocd --dry-run=client -o yaml | kubectl apply -f -
-                            kubectl apply -n argocd --server-side --force-conflicts \
-                              -f https://raw.githubusercontent.com/argoproj/argo-cd/stable/manifests/install.yaml
-                        fi
-                        kubectl -n argocd rollout status deployment/argocd-repo-server --timeout=300s
-                        kubectl -n argocd rollout status deployment/argocd-server --timeout=300s
-                    '''
-                }
-            }
-        }
+                        export AWS_DEFAULT_REGION=${AWS_REGION}
+                        aws eks update-kubeconfig --region ${AWS_REGION} --name ${CLUSTER_NAME}
 
-        stage('Register Argo CD app') {
-            when { expression { params.RUN_TERRAFORM } }
-            steps {
-                withCredentials([[
-                    $class: 'AmazonWebServicesCredentialsBinding',
-                    credentialsId: 'aws-creds',
-                    accessKeyVariable: 'AWS_ACCESS_KEY_ID',
-                    secretKeyVariable: 'AWS_SECRET_ACCESS_KEY'
-                ]]) {
-                    sh '''
-                        kubectl apply -f gitops/raegan-application.yaml
+                        kubectl -n argocd rollout status deployment/argocd-server --timeout=300s
+                        kubectl -n argocd rollout status deployment/argocd-repo-server --timeout=300s
+
+                        echo "Argo CD URL (LB can take 2-3 min to resolve): http://$(kubectl -n argocd get svc argocd-server -o jsonpath='{.status.loadBalancer.ingress[0].hostname}')"
+
                         kubectl -n argocd get applications
                         kubectl -n argocd wait --for=jsonpath='{.status.sync.status}'=Synced \
                           application/raegan-magical-world --timeout=300s || true
-                        kubectl -n raegan get pods
+                        kubectl -n raegan get pods || true
                     '''
                 }
             }
