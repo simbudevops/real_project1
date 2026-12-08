@@ -36,17 +36,19 @@ pipeline {
         GITOPS_BRANCH  = 'master'
         GITHUB_REPO    = 'https://github.com/simbudevops/real_project1.git'
 
-        ARGO_APP       = 'raegan-magical-world'
-        ARGO_NAMESPACE = 'argocd'
         APP_NAMESPACE  = 'raegan'
+        HELM_RELEASE   = 'raegan'
+        HELM_CHART     = './helm/raegan'
 
         TF_IN_AUTOMATION = 'true'
+
+        PATH_PLUS_HELM = "${WORKSPACE}/.bin"
     }
 
     stages {
 
         // ------------------------------------------
-        // 1. CHECKOUT SOURCE CODE
+        // 1. CHECKOUT
         // ------------------------------------------
 
         stage('Checkout') {
@@ -62,16 +64,16 @@ pipeline {
                     env.IMAGE_TAG = env.SOURCE_COMMIT.take(12)
 
                     echo "Source commit: ${env.SOURCE_COMMIT}"
-                    echo "Docker image tag: ${env.IMAGE_TAG}"
+                    echo "Image tag: ${env.IMAGE_TAG}"
                 }
             }
         }
 
         // ------------------------------------------
-        // 2. CHECK REQUIRED TOOLS
+        // 2. CHECK AND INSTALL REQUIRED TOOLS
         // ------------------------------------------
 
-        stage('Check tools') {
+        stage('Check and Install Tools') {
             steps {
                 sh '''
                     set -eu
@@ -81,6 +83,31 @@ pipeline {
                     git --version
                     aws --version
                     kubectl version --client
+
+                    mkdir -p "${WORKSPACE}/.bin"
+
+                    export HELM_INSTALL_DIR="${WORKSPACE}/.bin"
+                    export USE_SUDO=false
+
+                    if ! command -v helm >/dev/null 2>&1; then
+
+                        echo "Helm not found. Installing Helm..."
+
+                        curl -fsSL \
+                          https://raw.githubusercontent.com/helm/helm/main/scripts/get-helm-3 \
+                          -o "${WORKSPACE}/get_helm.sh"
+
+                        chmod 700 "${WORKSPACE}/get_helm.sh"
+
+                        "${WORKSPACE}/get_helm.sh"
+
+                        rm -f "${WORKSPACE}/get_helm.sh"
+                    else
+                        echo "Helm already installed."
+                    fi
+
+                    export PATH="${WORKSPACE}/.bin:$PATH"
+
                     helm version
 
                     helm lint ./helm/raegan
@@ -98,7 +125,7 @@ pipeline {
         // 3. BUILD DOCKER IMAGE
         // ------------------------------------------
 
-        stage('Build image') {
+        stage('Build Image') {
             steps {
                 sh '''
                     set -eu
@@ -115,7 +142,7 @@ pipeline {
         // 4. PUSH IMAGE TO DOCKER HUB
         // ------------------------------------------
 
-        stage('Push image') {
+        stage('Push Image') {
             steps {
                 withCredentials([
                     usernamePassword(
@@ -145,7 +172,7 @@ pipeline {
         // 5. UPDATE HELM VALUES IN GITHUB
         // ------------------------------------------
 
-        stage('Update GitOps') {
+        stage('Update Helm Values') {
             steps {
                 withCredentials([
                     usernamePassword(
@@ -222,14 +249,14 @@ for line in lines:
 
 if not repository_updated or not tag_updated:
     raise SystemExit(
-        "ERROR: Could not find image.repository or image.tag in values.yaml"
+        "ERROR: image.repository or image.tag not found"
     )
 
 with open(path, "w") as file:
     file.writelines(updated)
 
-print("Updated Docker repository:", repository)
-print("Updated image tag:", tag)
+print("Updated repository:", repository)
+print("Updated tag:", tag)
 PY
 
                                 git config user.name "Jenkins"
@@ -238,7 +265,7 @@ PY
                                 git add helm/raegan/values.yaml
 
                                 if ! git diff --cached --quiet; then
-                                    git commit -m "chore(gitops): deploy ${IMAGE_TAG} [skip ci]"
+                                    git commit -m "chore(helm): deploy ${IMAGE_TAG} [skip ci]"
 
                                     git push origin \
                                       "HEAD:${GITOPS_BRANCH}" || {
@@ -248,7 +275,7 @@ PY
                                           "HEAD:${GITOPS_BRANCH}"
                                     }
                                 else
-                                    echo "GitOps values already contain this image tag."
+                                    echo "Helm values already updated."
                                 fi
 
                                 git rev-parse HEAD
@@ -256,7 +283,7 @@ PY
                             returnStdout: true
                         ).trim()
 
-                        echo "GitOps commit: ${env.GITOPS_COMMIT}"
+                        echo "Git commit: ${env.GITOPS_COMMIT}"
                     }
                 }
             }
@@ -264,11 +291,9 @@ PY
 
         // ------------------------------------------
         // 6. TERRAFORM - EKS CLUSTER
-        // Only when RUN_TERRAFORM=true
         // ------------------------------------------
 
-        stage('Terraform - cluster') {
-
+        stage('Terraform - Cluster') {
             when {
                 expression {
                     params.RUN_TERRAFORM
@@ -284,7 +309,6 @@ PY
                 ]]) {
 
                     dir('terraform/cluster') {
-
                         sh '''
                             set -eu
 
@@ -308,13 +332,10 @@ PY
 
         // ------------------------------------------
         // 7. CONFIGURE KUBECTL
-        // ALWAYS EXECUTES
         // ------------------------------------------
 
-        stage('Configure kubectl') {
-
+        stage('Configure EKS') {
             steps {
-
                 withCredentials([[
                     $class: 'AmazonWebServicesCredentialsBinding',
                     credentialsId: 'aws-creds',
@@ -334,20 +355,14 @@ PY
                         aws sts get-caller-identity
 
                         aws eks update-kubeconfig \
-                          --region ${AWS_REGION} \
-                          --name ${CLUSTER_NAME}
-
-                        echo "Checking EKS cluster..."
+                          --region "${AWS_REGION}" \
+                          --name "${CLUSTER_NAME}" \
+                          --kubeconfig "${KUBECONFIG}"
 
                         kubectl get nodes
-
-                        echo "Checking namespaces..."
-
                         kubectl get namespaces
 
-                        echo "Checking Argo CD..."
-
-                        kubectl get pods -n argocd
+                        echo "EKS connection successful."
                     '''
                 }
             }
@@ -355,11 +370,9 @@ PY
 
         // ------------------------------------------
         // 8. TERRAFORM - PLATFORM
-        // Only when RUN_TERRAFORM=true
         // ------------------------------------------
 
-        stage('Terraform - platform') {
-
+        stage('Terraform - Platform') {
             when {
                 expression {
                     params.RUN_TERRAFORM
@@ -367,7 +380,6 @@ PY
             }
 
             steps {
-
                 withCredentials([[
                     $class: 'AmazonWebServicesCredentialsBinding',
                     credentialsId: 'aws-creds',
@@ -376,7 +388,6 @@ PY
                 ]]) {
 
                     dir('terraform/platform') {
-
                         sh '''
                             set -eu
 
@@ -400,14 +411,11 @@ PY
         }
 
         // ------------------------------------------
-        // 9. ARGO CD DEPLOYMENT VERIFICATION
-        // ALWAYS EXECUTES
+        // 9. DEPLOY APPLICATION USING HELM
         // ------------------------------------------
 
-        stage('Argo CD deployment') {
-
+        stage('Deploy using Helm') {
             steps {
-
                 withCredentials([[
                     $class: 'AmazonWebServicesCredentialsBinding',
                     credentialsId: 'aws-creds',
@@ -418,93 +426,79 @@ PY
                     sh '''
                         set -eu
 
-                        export AWS_DEFAULT_REGION=${AWS_REGION}
+                        export PATH="${WORKSPACE}/.bin:$PATH"
+                        export AWS_DEFAULT_REGION="${AWS_REGION}"
                         export KUBECONFIG="${WORKSPACE}/.kube/config"
 
-                        echo "Checking Argo CD application..."
+                        echo "======================================"
+                        echo "HELM DEPLOYMENT STARTED"
+                        echo "======================================"
 
-                        kubectl get application \
-                          ${ARGO_APP} \
-                          -n ${ARGO_NAMESPACE}
+                        # Verify Helm installation
 
-                        echo "Requesting Argo CD refresh..."
+                        helm version
 
-                        kubectl annotate application \
-                          ${ARGO_APP} \
-                          -n ${ARGO_NAMESPACE} \
-                          argocd.argoproj.io/refresh=hard \
-                          --overwrite
+                        # Verify EKS connection
 
-                        echo "Waiting for GitOps commit to synchronize..."
+                        kubectl get nodes
 
-                        EXPECTED_REVISION="${GITOPS_COMMIT}"
+                        # Verify chart
 
-                        SYNCED=false
+                        helm lint "${HELM_CHART}"
 
-                        for i in $(seq 1 60); do
+                        # Check namespace
 
-                            CURRENT_REVISION=$(kubectl get application \
-                              ${ARGO_APP} \
-                              -n ${ARGO_NAMESPACE} \
-                              -o jsonpath='{.status.sync.revision}' 2>/dev/null || true)
+                        kubectl get namespace "${APP_NAMESPACE}" \
+                          || kubectl create namespace "${APP_NAMESPACE}"
 
-                            SYNC_STATUS=$(kubectl get application \
-                              ${ARGO_APP} \
-                              -n ${ARGO_NAMESPACE} \
-                              -o jsonpath='{.status.sync.status}' 2>/dev/null || true)
+                        # Verify Docker image tag in Helm values
 
-                            HEALTH_STATUS=$(kubectl get application \
-                              ${ARGO_APP} \
-                              -n ${ARGO_NAMESPACE} \
-                              -o jsonpath='{.status.health.status}' 2>/dev/null || true)
+                        echo "Checking Helm image configuration..."
 
-                            echo "Revision: ${CURRENT_REVISION}"
-                            echo "Sync: ${SYNC_STATUS}"
-                            echo "Health: ${HEALTH_STATUS}"
+                        helm show values "${HELM_CHART}"
 
-                            if [ "$CURRENT_REVISION" = "$EXPECTED_REVISION" ] \
-                               && [ "$SYNC_STATUS" = "Synced" ] \
-                               && [ "$HEALTH_STATUS" = "Healthy" ]; then
+                        # Deploy application using Helm
 
-                                SYNCED=true
-                                break
-                            fi
+                        helm upgrade --install "${HELM_RELEASE}" \
+                          "${HELM_CHART}" \
+                          --namespace "${APP_NAMESPACE}" \
+                          --create-namespace \
+                          --wait \
+                          --timeout 10m \
+                          --atomic
 
-                            sleep 5
-                        done
+                        echo "======================================"
+                        echo "HELM DEPLOYMENT COMPLETED"
+                        echo "======================================"
 
-                        if [ "$SYNCED" != "true" ]; then
+                        # Verify Helm release
 
-                            echo "ERROR: Argo CD deployment verification failed."
+                        helm list -n "${APP_NAMESPACE}"
 
-                            kubectl describe application \
-                              ${ARGO_APP} \
-                              -n ${ARGO_NAMESPACE}
+                        helm status "${HELM_RELEASE}" \
+                          -n "${APP_NAMESPACE}"
 
-                            exit 1
-                        fi
+                        # Verify Kubernetes rollout
 
-                        echo "Argo CD synchronization successful!"
+                        kubectl rollout status \
+                          deployment/raegan \
+                          -n "${APP_NAMESPACE}" \
+                          --timeout=300s
 
-                        echo "Waiting for Kubernetes Deployment..."
+                        # Display application resources
 
-                        kubectl rollout status deployment/raegan \
-                          -n ${APP_NAMESPACE} \
-                          --timeout=70s
+                        kubectl get deployments \
+                          -n "${APP_NAMESPACE}"
 
-                        echo "Deployment details..."
+                        kubectl get pods \
+                          -n "${APP_NAMESPACE}"
 
-                        kubectl get deployments -n ${APP_NAMESPACE}
+                        kubectl get services \
+                          -n "${APP_NAMESPACE}"
 
-                        kubectl get pods -n ${APP_NAMESPACE}
-
-                        kubectl get services -n ${APP_NAMESPACE}
-
-                        kubectl get events \
-                          -n ${APP_NAMESPACE} \
-                          --sort-by=.lastTimestamp
-
-                        echo "Raegan application deployed successfully!"
+                        echo "======================================"
+                        echo "RAEGAN APPLICATION DEPLOYED USING HELM"
+                        echo "======================================"
                     '''
                 }
             }
@@ -516,19 +510,22 @@ PY
         success {
             echo """
                 ======================================
-                RA EGAN DEPLOYMENT SUCCESSFUL
+                RAEGAN HELM DEPLOYMENT SUCCESSFUL
                 ======================================
 
                 Docker Image:
                 ${DOCKERHUB_REPO}:${IMAGE_TAG}
 
-                GitOps Commit:
+                Git Commit:
                 ${GITOPS_COMMIT}
 
-                Argo CD Application:
-                ${ARGO_APP}
+                Helm Release:
+                ${HELM_RELEASE}
 
-                Kubernetes Namespace:
+                Helm Chart:
+                ${HELM_CHART}
+
+                Namespace:
                 ${APP_NAMESPACE}
 
                 ======================================
@@ -536,17 +533,18 @@ PY
         }
 
         failure {
-            echo '''
+            echo """
                 ======================================
-                PIPELINE FAILED
+                HELM DEPLOYMENT FAILED
                 ======================================
 
                 Check the failed Jenkins stage.
-                Check Argo CD application conditions.
-                Check Kubernetes events.
+                Check Docker image availability.
+                Check Helm chart templates.
+                Check EKS cluster connectivity.
 
                 ======================================
-            '''
+            """
         }
 
         always {
