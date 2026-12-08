@@ -3,7 +3,7 @@ replicaCount: 1
 
 image:
   repository: simbudevops/raegan
-  tag: "2b7c918d74c8"
+  tag: "6f359663b01b"
   pullPolicy: IfNotPresent
 
 imagePullSecrets: []
