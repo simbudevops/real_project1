@@ -75,3 +75,84 @@ spec:
     - name: http
       port: {{ .Values.service.port }}
       targetPort: http
+
+{{- if .Values.ollama.enabled }}
+---
+
+apiVersion: apps/v1
+kind: Deployment
+
+metadata:
+  name: ollama
+  labels:
+    app: ollama
+
+spec:
+  replicas: 1
+
+  selector:
+    matchLabels:
+      app: ollama
+
+  template:
+    metadata:
+      labels:
+        app: ollama
+
+    spec:
+      containers:
+        - name: ollama
+          image: {{ .Values.ollama.image | quote }}
+          imagePullPolicy: IfNotPresent
+
+          ports:
+            - name: ollama
+              containerPort: 11434
+
+          lifecycle:
+            postStart:
+              exec:
+                command:
+                  - /bin/sh
+                  - -c
+                  - "sleep 15; ollama pull {{ .Values.ollama.model }}"
+
+          readinessProbe:
+            httpGet:
+              path: /api/tags
+              port: ollama
+            initialDelaySeconds: 15
+            periodSeconds: 10
+
+          volumeMounts:
+            - name: models
+              mountPath: /root/.ollama
+
+          resources:
+            {{- toYaml .Values.ollama.resources | nindent 12 }}
+
+      volumes:
+        - name: models
+          emptyDir: {}
+
+---
+
+apiVersion: v1
+kind: Service
+
+metadata:
+  name: ollama
+  labels:
+    app: ollama
+
+spec:
+  type: ClusterIP
+
+  selector:
+    app: ollama
+
+  ports:
+    - name: ollama
+      port: 11434
+      targetPort: ollama
+{{- end }}
