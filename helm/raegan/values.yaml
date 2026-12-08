@@ -22,7 +22,20 @@ resources:
     cpu: "1"
     memory: 1Gi
 
-# Extra environment variables for the app, e.g.:
-# env:
-#   OLLAMA_MODEL: "qwen2.5-coder:7b"
-env: {}
+# Environment variables for the app. Rename OLLAMA_BASE_URL if the backend code uses a different name.
+env:
+  OLLAMA_BASE_URL: "http://ollama:11434"
+  OLLAMA_MODEL: "qwen2.5:1.5b"
+
+# Ollama runs inside the cluster. The pod cannot reach Ollama on your laptop.
+ollama:
+  enabled: true
+  image: ollama/ollama:latest
+  model: "qwen2.5:1.5b"
+  resources:
+    requests:
+      cpu: 500m
+      memory: 1536Mi
+    limits:
+      cpu: "2"
+      memory: 3Gi
