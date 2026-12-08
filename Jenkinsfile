@@ -490,7 +490,7 @@ PY
 
                         kubectl rollout status deployment/raegan \
                           -n ${APP_NAMESPACE} \
-                          --timeout=300s
+                          --timeout=70s
 
                         echo "Deployment details..."
 
