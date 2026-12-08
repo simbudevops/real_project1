@@ -3,7 +3,7 @@ replicaCount: 1
 
 image:
   repository: simbudevops/raegan
-  tag: "cd7ccf9c2b72"
+  tag: "frontend-fix"
   pullPolicy: IfNotPresent
 
 imagePullSecrets: []
